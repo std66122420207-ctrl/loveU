@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracing Heart</title>
+    <style>
+        body {
+            background-color: #000000;
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .text {
+            position: absolute;
+            white-space: nowrap;
+            user-select: none;
+            opacity: 0; /* ซ่อนไว้เป็นค่าเริ่มต้น */
+        }
+        
+        /* สไตล์สำหรับข้อความ "angry" */
+        .text.angry-char {
+            color: #ff0000;
+            font-size: 20px;
+            font-weight: bold;
+            animation: fadeInAngry 0.8s ease-out forwards;
+        }
+
+        /* สไตล์สำหรับข้อความ "i love you" */
+        .text.love-char {
+            color: #ff69b4;
+            font-size: 16px;
+            /* ⭐ animation จะถูกกำหนดโดย JavaScript */
+        }
+
+        @keyframes fadeInAngry {
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes disappearAngry {
+            to { opacity: 0; transform: scale(0); }
+        }
+
+        /* ⭐ Animation ใหม่สำหรับการวาดวนทีละตัว */
+        /* ข้อความจะปรากฏขึ้นมาแค่ช่วงสั้นๆ ของระยะเวลา animation ทั้งหมด */
+        @keyframes traceHeart {
+            0%, 100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.7);
+            }
+            10%, 30% { /* ทำให้มันสว่างขึ้นมาค้างไว้สักพัก */
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+        
+    </style>
+</head>
+<body>
+
+<div class="container"></div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const container = document.querySelector('.container');
+        const textMessageLove = "i love you";
+        
+        const scaleLove = 18;
+        const density = 0.08; // เพิ่มความละเอียดของจุดเพื่อให้เส้นหัวใจเนียนขึ้น
+
+        let isAngry = true;
+
+        // ฟังก์ชันสร้างหน้าคนโมโห (เหมือนเดิม)
+        function createAngryFace() {
+            container.innerHTML = '';
+            const angryPositions = [
+                { char: 'A', x: -50, y: -40 }, { char: 'N', x: 0, y: -40 },
+                { char: 'G', x: 50, y: -40 }, { char: 'R', x: -30, y: 10 },
+                { char: 'Y', x: 30, y: 10 }, { char: '!', x: 0, y: 50 }
+            ];
+            angryPositions.forEach((pos, index) => {
+                const textElement = document.createElement('div');
+                textElement.className = 'text angry-char';
+                textElement.innerText = pos.char;
+                textElement.style.left = `calc(50% + ${pos.x}px)`;
+                textElement.style.top = `calc(50% + ${pos.y}px)`;
+                textElement.style.animationDelay = `${index * 0.1}s`;
+                container.appendChild(textElement);
+            });
+        }
+
+        // ⭐ ฟังก์ชันสร้างหัวใจ (ปรับปรุงใหม่ทั้งหมด)
+        function createLoveHeart() {
+            container.innerHTML = '';
+            const totalDuration = 3; // เวลาที่ใช้ในการวาด 1 รอบ (วินาที)
+            
+            for (let t = 0; t < 2 * Math.PI; t += density) {
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+
+                const textElement = document.createElement('div');
+                textElement.className = 'text love-char';
+                textElement.innerText = textMessageLove;
+                
+                // กำหนดตำแหน่งสุดท้ายเลย ไม่มีการเคลื่อนที่
+                textElement.style.left = `calc(50% + ${x * scaleLove}px)`;
+                textElement.style.top = `calc(50% + ${y * scaleLove}px)`;
+                
+                // กำหนด animation ให้วนซ้ำ
+                textElement.style.animation = `traceHeart ${totalDuration}s linear infinite`;
+                
+                // คำนวณการหน่วงเวลา (หัวใจสำคัญของเอฟเฟกต์)
+                // เพื่อให้แต่ละชิ้นส่วนเริ่ม animation ไม่พร้อมกัน ไล่เรียงกันไป
+                const delay = (t / (2 * Math.PI)) * totalDuration;
+                textElement.style.animationDelay = `${delay}s`;
+
+                container.appendChild(textElement);
+            }
+        }
+
+        // เริ่มต้นด้วยการสร้างหน้าคนโมโห
+        createAngryFace();
+
+        // เมื่อคลิกที่หน้าจอ (เหมือนเดิม)
+        container.addEventListener('click', function() {
+            if (isAngry) {
+                const angryChars = document.querySelectorAll('.angry-char');
+                angryChars.forEach((char, index) => {
+                    char.style.animation = `disappearAngry 0.8s ease-in forwards`;
+                    char.style.animationDelay = `${index * 0.05}s`;
+                });
+
+                setTimeout(createLoveHeart, angryChars.length * 50 + 500);
+                isAngry = false;
+            }
+        });
+    });
+</script>
+
+</body>
+</html>
